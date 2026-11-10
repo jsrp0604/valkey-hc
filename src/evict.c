@@ -213,7 +213,11 @@ void evictionPoolLogIdleness(void) {
 }
 
 /* Due to staleness of idleness values in the eviction pool, the values are 
- * recomputed, dropping non-existing keys and resorting the pool. */
+ * recomputed, dropping non-existing keys and resorting the pool.
+ *
+ * This is called lazily from performEvictions(), only when an eviction is
+ * about to happen, so the victim is chosen among entries whose idleness is
+ * up to date. */
 
 void evictionPoolRefreshIdleness(void) {
     struct evictionPoolEntry *pool = EvictionPoolLRU;
@@ -534,6 +538,10 @@ int performEvictions(void) {
     /* Try to smoke-out bugs (server.also_propagate should be empty here) */
     serverAssert(server.also_propagate.numops == 0);
     /* Evictions are performed on random keys that have nothing to do with the current command slot. */
+
+    /* Lazy refresh: brings the idleness of the entries left in the eviction pool
+     * by previous calls up to date now that we are about to pick a victim. */
+    evictionPoolRefreshIdleness();
 
     while (mem_freed < (long long)mem_tofree) {
         int j, k, i;
