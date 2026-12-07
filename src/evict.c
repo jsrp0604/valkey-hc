@@ -254,6 +254,23 @@ void evictionPoolRefreshIdleness(void) {
     }
 }
 
+/* Empties the eviction pool by dropping every entry.
+ *
+ * Called at the start of every sampling pass in performEvictions(), so the
+ * eviction candidates come strictly from the sample taken in that pass and
+ * not from a record of candidates left over by previous passes. */
+void evictionPoolClear(void) {
+    struct evictionPoolEntry *pool = EvictionPoolLRU;
+    if (pool == NULL) return;
+
+    for (int k = 0; k < EVPOOL_SIZE; k++) {
+        if (pool[k].key == NULL) continue;
+        if (pool[k].key != pool[k].cached) sdsfree(pool[k].key);
+        pool[k].key = NULL;
+        pool[k].idle = 0;
+    }
+}
+
 /* We don't want to count AOF buffers and replicas output buffers as
  * used memory: the eviction should use mostly data size, because
  * it can cause feedback-loop when we push DELs into them, putting
@@ -557,6 +574,10 @@ int performEvictions(void) {
             struct evictionPoolEntry *pool = EvictionPoolLRU;
             while (bestkey == NULL) {
                 unsigned long total_keys = 0;
+
+                /* Erases the candidates of previous passes, so the 
+                 * victim is picked strictly from the sample taken below. */
+                evictionPoolClear();
 
                 /* We don't want to make local-db choices when expiring keys,
                  * so to start populate the eviction pool sampling keys from

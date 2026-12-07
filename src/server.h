@@ -4153,6 +4153,7 @@ int clientsCronHandleTimeout(client *c, mstime_t now_ms);
 void evictionPoolAlloc(void);
 void evictionPoolLogIdleness(void);
 void evictionPoolRefreshIdleness(void);
+void evictionPoolClear(void);
 #define EVICT_OK 0
 #define EVICT_RUNNING 1
 #define EVICT_FAIL 2
