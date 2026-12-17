@@ -83,7 +83,7 @@ uint32_t lru_getIdleSecs(uint32_t lru) {
  * one when lfu-decay-time minutes elapsed.
  * --------------------------------------------------------------------------*/
 
-#define LFU_INIT_VAL 5
+#define LFU_INIT_VAL 0
 
 
 // Current time in minutes (16 least significant bits).  Designed to roll over.
@@ -180,7 +180,7 @@ uint32_t lrulfu_getIdleness(uint32_t lrulfu, uint32_t *idleness) {
             /* Morris Counter Estimator for priority function */
             uint8_t safe_freq = (freq > 24) ? 24 : freq; 
             uint32_t n_est = (1u << safe_freq) - 1;
-            uint32_t p = (n_est << 8) / (t * 1000);
+            uint32_t p = (n_est << 8) / t;
             *idleness = ((uint32_t)UINT8_MAX << 8) - p;             
         }
         // serverLog(LL_NOTICE, "getIdleness: elapsed(t)=%u freq(n)=%u -> idle=%u", (unsigned)elapsed, (unsigned)freq,
